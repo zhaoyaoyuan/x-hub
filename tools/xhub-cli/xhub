@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""xhub CLI entry point.
+
+Operates the local x-hub SQLite database only. No network, no keychain, no secrets.
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from xhub_cli.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())
