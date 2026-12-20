@@ -32,7 +32,7 @@ The database is `<data-root>/app.db`. `xhub status` prints the resolved root and
 | Domain | Commands |
 | --- | --- |
 | `status` | app/PID, data root mode, DB path/size, WAL, row counts, versions |
-| `note` | `list`, `show`, `add`, `edit`, `delete` (soft), `restore`, `search`, `folders`, `tags` |
+| `note` | `list`, `show`, `add`, `edit`, `delete` (soft), `restore`, `search`, `folders`, `folder add`, `tags` |
 | `todo` | `list`, `show`, `add`, `edit`, `done`, `undone`, `delete`; filters `--state`, `--due`, `--tag`, `--parent` |
 | `sticky` | `list`, `show`, `write` (slots 1/2) |
 | `snippet` | `list`, `show`, `add`, `edit`, `delete` (提示词百宝箱) |
@@ -54,6 +54,9 @@ xhub note show 12
 xhub note add --title 'Meeting' --content-file ./meeting.md --tag work
 printf '# Quick note' | xhub note add --title 'From stdin'
 xhub note edit 12 --title 'Renamed' --add-tag later
+xhub note folder add '抖音采集'
+xhub note folder add '科技AI' --parent '抖音采集'   # max depth 5 (root = 1)
+xhub note folders
 xhub note delete 12 --yes          # soft delete; xhub note restore 12
 xhub todo add 'Ship release' --due 2030-01-01T09:00:00 --quadrant 1 --tag work
 xhub --json todo list --state undone --due overdue

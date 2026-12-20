@@ -22,6 +22,7 @@ Returns `app_running`, `app_pids`, `data_root`, `data_root_mode`, `data_root_sou
 | `note delete ID` | soft delete; needs `--yes` |
 | `note restore ID` | clears `deleted_at` |
 | `note search TEXT` | `--limit`, `--deleted` |
+| `note folder add NAME` | `--parent ID|NAME`; creates a folder, returns `data.folder`; repeated name under same parent gives `already_exists` with `error.id`; max depth 5 (root = 1) |
 | `note folders` | folder tree rows |
 | `note tags` | tag rows |
 
