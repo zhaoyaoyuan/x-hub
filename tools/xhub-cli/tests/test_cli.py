@@ -151,6 +151,34 @@ class TestNotes(CliTestCase):
         self.assertEqual(self.ok("--json", "note", "list", "--folder", "剪藏")["count"], 1)
         self.assertIn("work", [t["name"] for t in self.ok("--json", "note", "tags")["tags"]])
 
+    def test_note_folder_add_and_parent(self) -> None:
+        root = self.ok("--json", "note", "folder", "add", "抖音采集")["folder"]
+        self.assertIsNone(root["parent_id"])
+        child = self.ok("--json", "note", "folder", "add", "科技AI",
+                        "--parent", "抖音采集")["folder"]
+        self.assertEqual(child["parent_id"], root["id"])
+
+        error = self.err("--json", "note", "folder", "add", "科技AI",
+                         "--parent", "抖音采集")
+        self.assertEqual(error["code"], "already_exists")
+        self.assertEqual(error["id"], child["id"])
+
+        note = self.ok("--json", "note", "add", "--title", "Filed",
+                       "--folder", "科技AI", "--content", "body")["note"]
+        self.assertEqual(note["folder"], "科技AI")
+        self.assertEqual(self.ok("--json", "note", "list", "--folder", "科技AI")["count"], 1)
+
+    def test_folder_depth_limit(self) -> None:
+        parent = "剪藏"
+        for level in range(2, 6):
+            name = f"L{level}"
+            folder = self.ok("--json", "note", "folder", "add", name,
+                             "--parent", parent)["folder"]
+            parent = str(folder["id"])
+        error = self.err("--json", "note", "folder", "add", "L6", "--parent", parent)
+        self.assertEqual(error["code"], "depth_exceeded")
+        self.assertEqual(error["max_depth"], 5)
+
     def test_destructive_requires_yes_and_dry_run(self) -> None:
         note_id = self.ok("--json", "note", "add", "--title", "Doomed")["note"]["id"]
         error = self.err("--json", "note", "delete", str(note_id))

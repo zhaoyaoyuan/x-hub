@@ -44,6 +44,7 @@ HANDLERS: dict[str, Handler] = {
     "note.restore": notes.restore_note,
     "note.search": notes.search_notes,
     "note.folders": notes.note_folders,
+    "note.folder.add": notes.note_folder_add,
     "note.tags": notes.note_tags,
     "todo.list": todos.list_todos,
     "todo.show": todos.show_todo,
@@ -162,6 +163,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("text")
     p.add_argument("--limit", type=int, default=50)
     p.add_argument("--deleted", action="store_true", help="include trashed notes")
+    folder_p = note_sub.add_parser("folder", parents=[COMMON], help="manage note folders")
+    folder_sub = folder_p.add_subparsers(dest="folder_action", required=True)
+    p = folder_sub.add_parser("add", parents=[COMMON], help="create a note folder")
+    p.add_argument("name")
+    p.add_argument("--parent", help="parent folder id or name")
+    p.set_defaults(_key="note.folder.add")
     note_sub.add_parser("folders", parents=[COMMON], help="list note folders")
     note_sub.add_parser("tags", parents=[COMMON], help="list note tags")
 

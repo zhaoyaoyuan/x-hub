@@ -10,6 +10,7 @@ from .core import (
     count,
     format_time,
     human_table,
+    insert,
     now_sql,
     parse_id,
     preview,
@@ -224,9 +225,61 @@ def search_notes(ctx: Ctx, args: Any) -> tuple[dict[str, Any], str]:
     return list_notes(ctx, args)
 
 
+FOLDER_SELECT = "SELECT id, name, parent_id, builtin, sort_order FROM note_folders"
+MAX_FOLDER_DEPTH = 5
+
+
+def folder_depth(c: Any, folder_id: int | None) -> int:
+    depth = 0
+    seen: set[int] = set()
+    current = folder_id
+    while current is not None and current not in seen:
+        seen.add(current)
+        found = rows(c, "SELECT parent_id FROM note_folders WHERE id=?", (current,))
+        if not found:
+            break
+        depth += 1
+        current = found[0]["parent_id"]
+    return depth
+
+
+def note_folder_add(ctx: Ctx, args: Any) -> tuple[dict[str, Any], str]:
+    name = str(args.name).strip()
+    if not name:
+        raise CliError("usage_error", "Folder name is required")
+    c = conn(ctx, write=not ctx.dry_run)
+    parent_id = resolve_folder(c, args.parent) if getattr(args, "parent", None) else None
+    if parent_id is None:
+        existing = rows(c, FOLDER_SELECT + " WHERE name=? AND parent_id IS NULL ORDER BY id LIMIT 1", (name,))
+    else:
+        existing = rows(c, FOLDER_SELECT + " WHERE name=? AND parent_id=? ORDER BY id LIMIT 1", (name, parent_id))
+    if existing:
+        folder = existing[0]
+        raise CliError(
+            "already_exists",
+            f"Note folder already exists: {name}",
+            {"id": folder["id"], "folder_id": folder["id"], "folder": folder},
+        )
+    parent_depth = folder_depth(c, parent_id)
+    if parent_depth + 1 > MAX_FOLDER_DEPTH:
+        raise CliError(
+            "depth_exceeded",
+            f"Folder depth would exceed {MAX_FOLDER_DEPTH} levels",
+            {"parent_depth": parent_depth, "max_depth": MAX_FOLDER_DEPTH},
+        )
+    values = {"name": name, "parent_id": parent_id, "sort_order": 0, "builtin": 0}
+    virtual = {"id": 0, **values}
+    if ctx.dry_run:
+        return preview(ctx, "note.folder.add", folder=virtual), f"DRY RUN: would add note folder {name!r}"
+    folder_id = insert(c, "note_folders", values)
+    c.commit()
+    folder = rows(c, FOLDER_SELECT + " WHERE id=?", (folder_id,))[0]
+    return {"folder": folder}, f"Created note folder #{folder_id} {name!r}"
+
+
 def note_folders(ctx: Ctx, args: Any) -> tuple[dict[str, Any], str]:
     c = conn(ctx)
-    records = rows(c, "SELECT id, name, parent_id, builtin, sort_order FROM note_folders ORDER BY id")
+    records = rows(c, FOLDER_SELECT + " ORDER BY id")
     data = {"folders": records, "count": len(records)}
     human = human_table(
         ["ID", "Name", "Parent", "Builtin"],
